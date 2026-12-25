@@ -1200,69 +1200,75 @@ const db = getDatabase(app);
 
 // 예약 저장 (전화번호를 ID로 사용)
 window.saveReservation = function() {
-    if (car_no.length != 4) {
-                    //document.getElementById("cashcallredy_text").innerHTML = "<style='width: 450px; height: 100px;font-size: 44px;'font color='red'>차량 뒷번호 4자리<br>휴대폰 번호를 정확히 입력하세요.</font><br>";
-                    showPopup("<div style='color:red; margin-top:10px; font-weight:bold; font-size:34px;'>차량 뒷번호 4자리<br>정확히 입력하세요.</div>");
-                    return;
+    // 버튼을 누른 순간 값 고정
+    const phone = String(phon_no).trim();
+    const car = String(car_no).trim();
+
+    if (car.length != 4) {
+        showPopup("<div style='color:red; font-size:34px;'>차량 뒷번호 4자리 정확히 입력하세요.</div>");
+        return;
     }
-    if(phon_no.length < 10 || phon_no.length > 11) {
-                    //document.getElementById("cashcallredy_text").innerHTML = "<style='width: 450px; height: 100px;font-size: 44px;'font color='red'>차량 뒷번호 4자리<br>휴대폰 번호를 정확히 입력하세요.</font><br>";
-                    showPopup("<div style='color:red; margin-top:10px; font-weight:bold; font-size:34px;'>휴대폰 번호를 정확히 입력하세요.</div>");
-                    return;
+
+    if (phone.length < 10 || phone.length > 11) {
+        showPopup("<div style='color:red; font-size:34px;'>휴대폰 번호를 정확히 입력하세요.</div>");
+        return;
     }
-  //var inn = in_yer + "/" + in_mon + "/" + in_day + "/" + in_time;
-  //var out = out_yer + "/" + out_mon + "/" + out_day + "/" + out_time;
-  var inn =
-  in_yer + "-" +
-  String(in_mon).padStart(2, "0") + "-" +
-  String(in_day).padStart(2, "0") + "-" +
-  String(in_time).padStart(2, "0");
 
-var out =
-  out_yer + "-" +
-  String(out_mon).padStart(2, "0") + "-" +
-  String(out_day).padStart(2, "0") + "-" +
-  String(out_time).padStart(2, "0");
-  //const name = document.getElementById("name").value;
-  //const phone = document.getElementById("phone").value.replace(/[^0-9]/g, "");
-  //const carNumber = document.getElementById("carNumber").value;
-  var checkIn =  inn;//document.getElementById("checkIn").value;
-  var checkOut = out;//document.getElementById("checkOut").value;
+    const checkIn =
+        in_yer + "-" +
+        String(in_mon).padStart(2, "0") + "-" +
+        String(in_day).padStart(2, "0") + "-" +
+        String(in_time).padStart(2, "0");
 
+    const checkOut =
+        out_yer + "-" +
+        String(out_mon).padStart(2, "0") + "-" +
+        String(out_day).padStart(2, "0") + "-" +
+        String(out_time).padStart(2, "0");
 
-    const reservationRef = ref(db, "reservations/" + phon_no);
+    const reservationRef = ref(db, "reservations/" + phone);
 
-  get(reservationRef).then((snapshot) => {
+    get(reservationRef).then((snapshot) => {
 
-    if (snapshot.exists()) {
+        if (snapshot.exists()) {
+            showPopup("<div style='font-size:34px;'>이미 해당 번호로 예약이 존재합니다.</div>");
+            return;
+        }
 
-      // 🔴 이미 예약 있음
-      showPopup("<div style='border:1px solid #ccc; padding:10px; margin-top:10px; font-weight:bold; font-size:34px;'>이미 해당 번호로 예약이 존재합니다.</div>");
+        // 처음 복사해 둔 값으로 저장
+        return set(reservationRef, {
+            phon_no: phone,
+            car_no: car,
+            checkIn: checkIn,
+            checkOut: checkOut,
+            createdAt: Date.now()
+        });
 
-      return;
+    }).then(() => {
 
-    } else {
+        // 저장 완료 후 입력값 초기화
+        if (phon_no === phone) phon_no = "";
+        if (car_no === car) car_no = "";
 
-  set(ref(db, "reservations/" + phon_no), {
-    phon_no,
-    car_no,
-    checkIn,
-    checkOut,
-    createdAt: Date.now()
-  });
-  let a1 = checkIn.split('-');
-  let a2 = checkOut.split('-');
- showPopup("<div style='border:1px solid #ccc; padding:10px; margin-top:10px; font-weight:bold; font-size:34px;'>" +
-"차량 번호 : " + car_no + "<br>" +
-"휴대폰 번호 : " + phon_no + "<br>" +
-"입차 일시 : " + a1[0]+"년"+a1[1]+"월"+a1[2]+"일"+a1[3] + "시<br>" +
-"출차 일시 : " + a2[0]+"년"+a2[1]+"월"+a2[2]+"일"+a2[3] + "시<br>" +
-"예약이 접수되었습니다.</div>");
-  //alert("예약 완료!");
-  car_no = "";
-  phon_no = "";
-    }
-  });
+        let a1 = checkIn.split('-');
+        let a2 = checkOut.split('-');
+
+        showPopup(
+            "<div style='border:1px solid #ccc; padding:10px; font-weight:bold; font-size:34px;'>" +
+            "차량 번호 : " + car + "<br>" +
+            "휴대폰 번호 : " + phone + "<br>" +
+            "입차 일시 : " + a1[0] + "년 " + a1[1] + "월 " + a1[2] + "일 " + a1[3] + "시<br>" +
+            "출차 일시 : " + a2[0] + "년 " + a2[1] + "월 " + a2[2] + "일 " + a2[3] + "시<br>" +
+            "예약이 접수되었습니다.</div>"
+        );
+
+    }).catch((error) => {
+
+        console.error("예약 저장 오류:", error);
+
+        showPopup("<div style='color:red; font-size:34px;'>예약 저장 중 오류가 발생했습니다.</div>");
+
+    });
 
 }
 
