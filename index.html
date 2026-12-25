@@ -1152,11 +1152,11 @@ let b =
     "'>확 인</button>";
 
   document.getElementById("popupOverlay").style.display = "flex";
-}
+};
 
 window.closePopup = function() {
   document.getElementById("popupOverlay").style.display = "none";
-}
+};
 
 
         </script>
@@ -1270,47 +1270,63 @@ window.saveReservation = function() {
 
     });
 
-}
+};
 
 
 // 예약 검색
 window.searchReservation = function () {
 
-  const phone = document.getElementById("num_filld").innerHTML;//document.getElementById("searchPhone").value.replace(/[^0-9]/g, "");
+  // 숫자만 추출
+    const phone = document.getElementById("num_filld")
+        .textContent.replace(/[^0-9]/g, "");
 
-  //if (car_no.length < 4) {
-  //      showPopup("<div style='color:red; margin-top:10px; font-weight:bold; font-size:34px;'>차량번호 뒤 4자리 입력하세요</div>");
-  //      return;
-  //  }
+    console.log("검색 전화번호:", phone);
+    console.log("전화번호 길이:", phone.length);
 
-    if (phone.length <= 9 || phone.length >= 12) {
-        showPopup("<div style='color:red; margin-top:10px; font-weight:bold; font-size:34px;'>전화번호를 정확히 입력하세요</div>");
+    if (phone.length < 10 || phone.length > 11) {
+        showPopup("<div style='color:red; font-size:34px;'>전화번호를 정확히 입력하세요</div>");
         return;
     }
 
-  const reservationRef = ref(db, "reservations/" + phone);
+    const reservationRef = ref(db, "reservations/" + phone);
 
-  get(reservationRef).then((snapshot) => {
+    get(reservationRef)
+    .then((snapshot) => {
 
-    if (snapshot.exists()) {
+        console.log("Firebase 검색 경로:", "reservations/" + phone);
+        console.log("검색 결과:", snapshot.val());
 
-        const r = snapshot.val();
-        let a1 = r.checkIn.split('-');
-        let a2 = r.checkOut.split('-');
-      showPopup("<div style='border:1px solid #ccc; padding:10px; margin-top:10px; font-weight:bold; font-size:34px;'>" +
-        "전화번호: " + r.phon_no + "<br>" +
-        "차량번호: " + r.car_no + "<br>" +
-        "입차: " + a1[0]+"년"+a1[1]+"월"+a1[2]+"일"+a1[3] + "시<br>" +
-        "출차: " + a2[0]+"년"+a2[1]+"월"+a2[2]+"일"+a2[3] + "시<br>예약 접수 되어있습니다!</div>");
+        if (snapshot.exists()) {
 
-    } else {
+            const r = snapshot.val();
 
-      showPopup("<div style='color:red; margin-top:10px; font-weight:bold; font-size:34px;'>예약 내역이 없습니다.</div>");
+            let a1 = r.checkIn.split('-');
+            let a2 = r.checkOut.split('-');
 
-    }
+            showPopup(
+                "<div style='border:1px solid #ccc; padding:10px; font-weight:bold; font-size:34px;'>" +
+                "전화번호: " + r.phon_no + "<br>" +
+                "차량번호: " + r.car_no + "<br>" +
+                "입차: " + a1[0] + "년 " + a1[1] + "월 " + a1[2] + "일 " + a1[3] + "시<br>" +
+                "출차: " + a2[0] + "년 " + a2[1] + "월 " + a2[2] + "일 " + a2[3] + "시<br>" +
+                "예약 접수 되어있습니다!</div>"
+            );
 
-  });
-}
+        } else {
+
+            showPopup("<div style='color:red; font-size:34px;'>예약 내역이 없습니다.</div>");
+
+        }
+
+    })
+    .catch((error) => {
+
+        console.error("Firebase 예약 검색 오류:", error);
+
+        showPopup("<div style='color:red; font-size:34px;'>예약 조회 중 오류가 발생했습니다.</div>");
+
+    });
+};
 
   const reservationRefRecent = ref(db, "data");
 
